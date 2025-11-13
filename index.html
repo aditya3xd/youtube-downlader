@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Downloader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            width: 100%;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #loader {
+            background: #f8f9fa;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #progressBar {
+            width: 100%;
+            height: 8px;
+            background: #e1e5e9;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 15px 0;
+            display: none;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        #progressBar .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #progressBar .progress::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background-image: linear-gradient(
+                -45deg,
+                rgba(255, 255, 255, 0.2) 25%,
+                transparent 25%,
+                transparent 50%,
+                rgba(255, 255, 255, 0.2) 50%,
+                rgba(255, 255, 255, 0.2) 75%,
+                transparent 75%,
+                transparent
+            );
+            background-size: 20px 20px;
+            animation: move 1s linear infinite;
+        }
+
+        @keyframes move {
+            0% {
+                background-position: 0 0;
+            }
+            100% {
+                background-position: 20px 20px;
+            }
+        }
+
+        #statusMessage {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: 500;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .download-link {
+            margin-top: 10px;
+            color: #667eea !important;
+            text-decoration: underline;
+            font-weight: 600;
+        }
+
+        .download-link:hover {
+            color: #764ba2 !important;
+        }
+
+        .quality-controls {
+            background: #f8f9fa;
+            border: 2px solid #e1e5e9;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .quality-controls h3 {
+            margin: 0 0 20px 0;
+            color: #333;
+            font-size: 1.2em;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .quality-group {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .quality-group label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .quality-group select {
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            color: #333;
+            transition: border-color 0.3s ease;
+            outline: none;
+        }
+
+        .quality-group select:focus {
+            border-color: #667eea;
+        }
+
+        .quality-group select:hover {
+            border-color: #667eea;
+        }
+
+        .format-info {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 15px;
+            font-size: 12px;
+            color: #1976d2;
+            text-align: center;
+        }
+
+        #progressDetails {
+            background: #f8f9fa;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+        }
+
+        #progressDetails div {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        #progressDetails span {
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1>🎥 Video Downloader</h1>
+            <a href="main.html" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600;">← Menu</a>
+        </div>
+        
+        <div class="input-group">
+            <input type="text" id="videoUrl" placeholder="Enter YouTube, Vimeo, or other video URL here...">
+        </div>
+        
+        <div class="quality-controls">
+            <h3>🎛️ Quality Settings</h3>
+            
+            <div class="quality-group">
+                <label for="videoQuality">📹 Video Quality:</label>
+                <select id="videoQuality">
+                    <option value="best">Best Available</option>
+                    <option value="1080p">1080p (Full HD)</option>
+                    <option value="720p" selected>720p (HD)</option>
+                    <option value="480p">480p (SD)</option>
+                    <option value="360p">360p (Low)</option>
+                    <option value="worst">Worst Available</option>
+                </select>
+            </div>
+            
+            <div class="quality-group">
+                <label for="audioQuality">🔊 Audio Quality:</label>
+                <select id="audioQuality">
+                    <option value="best" selected>Best Available</option>
+                    <option value="320kbps">320 kbps</option>
+                    <option value="256kbps">256 kbps</option>
+                    <option value="192kbps">192 kbps</option>
+                    <option value="128kbps">128 kbps</option>
+                    <option value="worst">Worst Available</option>
+                </select>
+            </div>
+            
+            <div class="quality-group">
+                <label for="format">📁 Format:</label>
+                <select id="format">
+                    <option value="mp4">MP4 (Video + Audio)</option>
+                    <option value="mp3">MP3 (Audio Only)</option>
+                    <option value="webm">WebM (Video + Audio)</option>
+                </select>
+            </div>
+            
+            <div class="quality-group">
+                <label>
+                    <input type="checkbox" id="musicOnly" style="margin-right: 10px;">
+                    🎵 Music Only Mode (Override format settings)
+                </label>
+            </div>
+            
+            <div class="format-info">
+                💡 <strong>Tip:</strong> Lower quality = smaller file size, faster download. Higher quality = larger file size, slower download.
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 15px; margin-top: 20px;">
+            <button id="downloadBtn" style="flex: 1;">📥 Download Video</button>
+            <button id="cancelBtn" style="display: none; background: #f44336; color: white; border: none; padding: 15px 30px; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer;">❌ Cancel</button>
+        </div>
+        
+        <div id="loader">
+            <div class="spinner"></div>
+            <p>Downloading on server, please wait... This could take a few minutes.</p>
+            <div id="progressBar">
+                <div class="progress"></div>
+            </div>
+            <div id="progressText" style="margin-top: 10px; font-size: 14px; color: #666;"></div>
+            <div id="progressDetails" style="margin-top: 10px; font-size: 12px; color: #888; display: none;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span id="fileSize">Total: 0 B</span>
+                    <span id="downloadSpeed">Speed: 0 B/s</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span id="downloadedSize">Downloaded: 0 B</span>
+                    <span id="eta">ETA: --</span>
+                </div>
+            </div>
+        </div>
+        
+        <div id="statusMessage"></div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
